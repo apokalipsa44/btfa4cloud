@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 
-import { ToastStore } from '../../core/toast.store';
+import { ToastStore } from '../../core/stores/toast.store';
 
 /** Transient notifications (docs/API.md UI): a single polite live region, bottom center. */
 @Component({

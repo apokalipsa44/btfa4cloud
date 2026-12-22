@@ -17,15 +17,14 @@ RUN ./mvnw -B -q -DskipTests package
 FROM eclipse-temurin:21-jre
 WORKDIR /app
 
-# Non-root runtime user; the SQLite database lives under /app/data (a mounted volume).
+# Non-root runtime user. The database is PostgreSQL (RDS on AWS, the compose `postgres`
+# service locally), so the container itself keeps no persistent state.
 RUN groupadd --system --gid 1001 app \
  && useradd --system --uid 1001 --gid app app \
- && mkdir -p /app/data \
  && chown -R app:app /app
 
 COPY --from=build /workspace/target/*.jar /app/app.jar
 USER app
 
 EXPOSE 8080
-ENV CV_DB_PATH=/app/data/cvchecker.db
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

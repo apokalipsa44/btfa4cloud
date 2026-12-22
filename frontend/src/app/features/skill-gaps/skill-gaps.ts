@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { CvContextStore } from '../../core/cv-context.store';
-import { CvImprovementStore } from '../../core/cv-improvement.store';
-import { GapsStore } from '../../core/gaps.store';
-import { formatDateTime } from '../../core/format';
+import { CvContextStore } from '../../core/stores/cv-context.store';
+import { CvImprovementStore } from '../../core/stores/cv-improvement.store';
+import { GapsStore } from '../../core/stores/gaps.store';
+import { formatDateTime } from '../../core/utils/format';
 import {
   GapItem,
   GapKind,
@@ -11,7 +11,7 @@ import {
   GroupedSkill,
   MAX_GAP_NOTE_CHARS,
   MAX_GAP_TEXT_CHARS,
-} from '../../core/models';
+} from '../../core/models/models';
 import { InlineTitleEdit } from '../../shared/inline-title-edit/inline-title-edit';
 
 /**

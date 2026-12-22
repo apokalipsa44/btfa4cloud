@@ -1,6 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 
-import { CvInfo, ModelState } from '../core/models';
+import { CvInfo, ModelState } from '../core/models/models';
 
 export interface CvSeed {
   /** `null` answers 404 (no CV). */

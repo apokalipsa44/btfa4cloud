@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 
-import { AnalysesStore } from '../../core/analyses.store';
-import { CvContextStore } from '../../core/cv-context.store';
-import { MAX_JOB_POSTING_CHARS } from '../../core/models';
+import { AnalysesStore } from '../../core/stores/analyses.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
+import { MAX_JOB_POSTING_CHARS } from '../../core/models/models';
 
 /**
  * New analysis form (docs/API.md §4): a posting textarea plus the single primary action. The CV and

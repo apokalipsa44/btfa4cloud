@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, Observable, of, throwError } from 'rxjs';
-import { AnalysisDetail, AnalysisSummary, CvImprovementState, CvInfo, GapItem, GapKind, GapStatus, ModelState, SkillClusters } from '../models';
+import { AnalysisDetail, AnalysisSummary, CvImprovementState, CvInfo, GapItem, GapKind, GapStatus, ModelState, SkillClusters } from '../models/models';
 
 /** The optional fields of a PATCH /api/skill-gaps/{id} (docs/API.md §9); at least one is sent. */
 export interface GapPatch {

@@ -1,7 +1,7 @@
 import { Component, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { AnalysisStage } from '../../core/models';
+import { AnalysisStage } from '../../core/models/models';
 import { StepIndicator } from './step-indicator';
 
 @Component({

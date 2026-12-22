@@ -3,8 +3,8 @@
 A job-application assistant: upload your CV as a PDF, pick an LLM served by
 [OpenRouter](https://openrouter.ai), and the app scores how well the CV matches a job posting, shows
 the gaps, and suggests concrete changes. Once you approve the edits, it renders a new ATS-friendly
-PDF. Analyses and skill gaps are stored locally in SQLite; the CV and posting text are sent to the
-selected OpenRouter model.
+PDF. Analyses and skill gaps are stored in PostgreSQL; the CV and posting text are sent to the
+selected OpenRouter model. Each account has its own CV, analyses, skill gaps and model selection.
 
 ![Analysis view](assets/screenshots/analysis.png)
 
@@ -22,7 +22,9 @@ selected OpenRouter model.
   ranked by importance; selected skills can drive a standalone CV build.
 - **Live updates** — a single SSE stream (`/api/events`) keeps the analyses, model status, and CV
   in sync across open tabs.
-- **Persistence** — analyses and skill gaps are stored in a local SQLite database.
+- **Persistence** — analyses and skill gaps are stored in PostgreSQL (Amazon RDS on AWS).
+- **Multi-user** — sign in with Amazon Cognito; every account has its own CV, analyses, skill gaps
+  and model selection.
 
 ![Review changes](assets/screenshots/review.png)
 ![Skill gaps](assets/screenshots/gaps.png)
@@ -46,6 +48,7 @@ selected OpenRouter model.
 | Node.js | 22.22+ / 24.15+ / 26+ (Angular 22) |
 | npm | 11+ |
 | OpenRouter | API key (`OPENROUTER_API_KEY`) and network access |
+| PostgreSQL | 16+ (the compose `postgres` service provides one locally) |
 | Docker + Compose | optional, for running everything in containers |
 
 Maven is not required — the repo includes `./mvnw`. Set `OPENROUTER_API_KEY`; the model list comes
@@ -55,13 +58,28 @@ from `https://openrouter.ai/api/v1/models`.
 
 ### 1. Backend (`:8080`)
 
+The backend needs PostgreSQL. The quickest local option is the compose service:
+
+```bash
+docker compose up -d postgres
+```
+
+If port 5432 is already taken, use another host port and point the backend at it:
+`DB_PORT=5433 docker compose up -d postgres` and
+`DB_URL=jdbc:postgresql://localhost:5433/cvchecker ./mvnw spring-boot:run`.
+
+Then start the backend (defaults: `jdbc:postgresql://localhost:5432/cvchecker`, user/password
+`cvchecker`):
+
 ```bash
 cd backend
 ./mvnw spring-boot:run
 ```
 
-The backend auto-loads the repo-root `.env` (`spring.config.import`), so `OPENROUTER_API_KEY` and
-`LLM_MODEL` from `.env` are picked up without exporting them. You can still override them inline:
+The backend auto-loads the repo-root `.env` (`spring.config.import`), so `OPENROUTER_API_KEY`,
+`LLM_MODEL` and the `DB_*` variables from `.env` are picked up without exporting them. If you do not
+have one, `cp .env.example .env` (it sets `SECURITY_ENABLED=false` for local dev). You can still
+override them inline:
 
 ```bash
 OPENROUTER_API_KEY=<key> LLM_MODEL=<model-id> ./mvnw spring-boot:run
@@ -70,6 +88,9 @@ OPENROUTER_API_KEY=<key> LLM_MODEL=<model-id> ./mvnw spring-boot:run
 `<model-id>` is an OpenRouter model slug from the `GET /api/v1/models` response (e.g.
 `openai/gpt-4o-mini`). You can also select a model later in the UI, in which case `LLM_MODEL` is not
 required.
+
+Auth is disabled in the dev build: set `SECURITY_ENABLED=false` in `.env` (or inline) so no Cognito
+user pool is needed. The production default is `true`.
 
 ### 2. Frontend (`:4200`)
 
@@ -93,13 +114,67 @@ Open <http://localhost:4200>. The dev server proxies `/api` to `http://localhost
 Set `OPENROUTER_API_KEY` in `.env`; the backend calls OpenRouter directly.
 
 ```bash
-cp .env.example .env     # set OPENROUTER_API_KEY and (optionally) LLM_MODEL
+cp .env.example .env     # set OPENROUTER_API_KEY and (optionally) LLM_MODEL / DB_PASSWORD
 docker compose up --build
 ```
 
-Frontend: <http://localhost:4200>, backend: `http://localhost:8080`. The SQLite database lives in
-the `backend-data` volume, so analyses survive restarts (`docker compose down -v` wipes them).
-Override ports with `BACKEND_PORT` / `FRONTEND_PORT` in `.env`.
+Frontend: <http://localhost:4200>, backend: `http://localhost:8080`. PostgreSQL runs in the
+`postgres` service and its data lives in the `postgres-data` volume, so analyses survive restarts
+(`docker compose down -v` wipes them). Override ports with `BACKEND_PORT` / `FRONTEND_PORT` /
+`DB_PORT` in `.env`. The compose backend defaults to `SECURITY_ENABLED=false`; set it to `true` and
+fill the Cognito variables in `.env` for a real login.
+
+## Deploying on AWS
+
+The app is a standard Spring Boot container, so the database is the only stateful piece. The
+recommended AWS database is **Amazon RDS for PostgreSQL** (managed backups, patching and Multi-AZ;
+`db.t4g.micro` is enough for a small deployment). Create the instance in a private subnet, allow
+port 5432 from the backend's security group, and set the initial database name to `cvchecker` and
+the master username to `cvchecker` (or adjust `DB_URL`/`DB_USERNAME` to match). Then configure:
+
+```bash
+DB_URL=jdbc:postgresql://<rds-endpoint>:5432/cvchecker
+DB_USERNAME=cvchecker
+DB_PASSWORD=<strong-password>
+```
+
+The schema is created automatically on first start (`CREATE TABLE IF NOT EXISTS`). The multi-user
+schema adds `user_id` to every table, so start from a fresh database (or drop the old tables) when
+upgrading from the single-user version. If you expect variable traffic or want auto-scaling,
+**Aurora PostgreSQL Serverless** is the drop-in alternative — the same JDBC driver and environment
+variables work. DynamoDB is not a fit here because the persistence layer is SQL/JDBC.
+
+For the login, create the Cognito user pool/app client described in **Authentication** and set
+`SECURITY_ENABLED=true` plus the two Cognito variables on the backend; build the frontend with the
+production environment file filled in.
+
+## Authentication (Amazon Cognito)
+
+The app uses a Cognito user pool with **managed login** and the **authorization code + PKCE** flow
+(public SPA client, no client secret). The backend validates the access token as an OAuth2 resource
+server; the user id is the token's `sub` claim, and every CV, analysis, skill gap, cluster and model
+selection is scoped to it.
+
+1. Create a user pool and a public app client (no secret) with managed login enabled. Add the
+   callback and logout URLs exactly as the app uses them, e.g. `http://localhost:4200/` and
+   `https://app.example.com/`. Enable the `openid`, `email`, `profile` and `offline_access` scopes.
+2. Set the backend environment:
+
+   ```bash
+   SECURITY_ENABLED=true
+   COGNITO_ISSUER_URI=https://cognito-idp.<region>.amazonaws.com/<userPoolId>
+   COGNITO_CLIENT_ID=<appClientId>
+   ```
+
+3. Fill the same issuer/client id in `frontend/src/environments/environment.production.ts` (the
+   production build replaces `environment.ts` with it). The dev/test build has auth disabled, so
+   `npm run start` works without Cognito.
+4. The SSE stream authenticates with `?access_token=…` because `EventSource` cannot send headers;
+   the backend accepts that query parameter only for the token, and the token is short-lived.
+
+Local dev and tests use `SECURITY_ENABLED=false` (`docker-compose.yml` defaults to it, `.env.example`
+sets it, and the test `application.properties` sets it), which maps every request to the single
+`dev-user`.
 
 ## Configuration
 
@@ -108,7 +183,13 @@ Override ports with `BACKEND_PORT` / `FRONTEND_PORT` in `.env`.
 | `LLM_MODEL` | `unconfigured` | Fallback OpenRouter model slug; the UI selection normally overrides it |
 | `LLM_BASE_URL` | `https://openrouter.ai/api/v1` | OpenAI-compatible endpoint (**must end in `/v1`**) |
 | `OPENROUTER_API_KEY` | `unconfigured` | OpenRouter API key (required) |
-| `CV_DB_PATH` | `./data/cvchecker.db` | SQLite database file |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/cvchecker` | PostgreSQL JDBC URL (RDS endpoint on AWS) |
+| `DB_USERNAME` | `cvchecker` | Database user |
+| `DB_PASSWORD` | `cvchecker` | Database password (set a real one on AWS) |
+| `DB_POOL_SIZE` | `5` | HikariCP connection pool size |
+| `SECURITY_ENABLED` | `true` | Validate Cognito JWTs; set `false` for local dev/tests |
+| `COGNITO_ISSUER_URI` | — | `https://cognito-idp.<region>.amazonaws.com/<userPoolId>` |
+| `COGNITO_CLIENT_ID` | — | Public app client id (no client secret) |
 
 Other settings (timeouts, analysis concurrency, TTL, posting-fetch limits) live in
 `backend/src/main/resources/application.yml`.
@@ -126,12 +207,15 @@ and Llama 3.1 8B. Clear the list to expose OpenRouter's whole text-model catalog
 | LLM | Spring AI 2.0 → OpenRouter (OpenAI-compatible API) |
 | Push | SSE (`SseEmitter`, one global stream) |
 | PDF | Apache PDFBox 3 (extraction and rendering, embedded DejaVu Sans) |
-| Data | SQLite (`sqlite-jdbc` + Spring JDBC) |
+| Data | PostgreSQL 16 (Amazon RDS on AWS; `postgresql` JDBC + HikariCP) |
+| Auth | Amazon Cognito (managed login, authorization code + PKCE) |
+| Security | Spring Security OAuth2 Resource Server (Cognito JWT) |
 
 ## Tests
 
 ```bash
-# backend — live OpenRouter tests are skipped unless OPENROUTER_LIVE=1
+# backend — live OpenRouter tests are skipped unless OPENROUTER_LIVE=1;
+# the persistence test starts a PostgreSQL Testcontainer (skipped without Docker)
 cd backend
 ./mvnw test
 OPENROUTER_LIVE=1 LLM_MODEL=<model-id> ./mvnw test
@@ -146,7 +230,7 @@ npx ng test --watch=false
 ## Project structure
 
 ```
-backend/            Spring Boot API, analysis pipeline, LLM, PDF, SQLite
+backend/            Spring Boot API, analysis pipeline, LLM, PDF, PostgreSQL
 frontend/           Angular SPA (workspace: analyses, CV, model, skill gaps)
 assets/screenshots/ Images used by this README
 ```

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Component, signal } from '@angular/core';
 
 import { AnalysisCard } from './analysis-card';
-import { AnalysisSummary } from '../../core/models';
+import { AnalysisSummary } from '../../core/models/models';
 
 function makeSummary(overrides: Partial<AnalysisSummary> = {}): AnalysisSummary {
   return {

@@ -9,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { formatAppliedDate, formatFullDate, todayIso } from '../../core/format';
+import { formatAppliedDate, formatFullDate, todayIso } from '../../core/utils/format';
 
 /**
  * The "applied to job" marker (docs/API.md §4), shared by the sidebar card and the detail header. The

@@ -10,9 +10,9 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import pl.example.cvchecker.llm.CvDocument;
-import pl.example.cvchecker.llm.EducationEntry;
-import pl.example.cvchecker.llm.ExperienceEntry;
+import pl.example.cvchecker.llm.model.CvDocument;
+import pl.example.cvchecker.llm.model.EducationEntry;
+import pl.example.cvchecker.llm.model.ExperienceEntry;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

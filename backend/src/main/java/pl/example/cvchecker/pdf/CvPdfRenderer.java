@@ -19,9 +19,9 @@ import org.apache.pdfbox.pdmodel.font.PDFont;
 import org.apache.pdfbox.pdmodel.font.PDType0Font;
 import org.springframework.stereotype.Component;
 
-import pl.example.cvchecker.llm.CvDocument;
-import pl.example.cvchecker.llm.EducationEntry;
-import pl.example.cvchecker.llm.ExperienceEntry;
+import pl.example.cvchecker.llm.model.CvDocument;
+import pl.example.cvchecker.llm.model.EducationEntry;
+import pl.example.cvchecker.llm.model.ExperienceEntry;
 
 /**
  * Renders the improved CV to a new ATS-friendly PDF: single column, real selectable text in

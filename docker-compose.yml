@@ -1,7 +1,24 @@
 # Runs the CV checker locally in Docker. The backend calls OpenRouter directly, so no
 # host-side model server is needed. Copy `.env.example` to `.env` and set
-# OPENROUTER_API_KEY (and optionally LLM_MODEL).
+# OPENROUTER_API_KEY (and optionally LLM_MODEL / DB_PASSWORD).
 services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: cvchecker
+      POSTGRES_USER: cvchecker
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-cvchecker}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cvchecker -d cvchecker"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
   backend:
     build: ./backend
     image: cvchecker-backend
@@ -11,9 +28,17 @@ services:
       LLM_MODEL: ${LLM_MODEL:-unconfigured}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
-      CV_DB_PATH: /app/data/cvchecker.db
-    volumes:
-      - backend-data:/app/data
+      DB_URL: jdbc:postgresql://postgres:5432/cvchecker
+      DB_USERNAME: cvchecker
+      DB_PASSWORD: ${DB_PASSWORD:-cvchecker}
+      # Local Docker runs without Cognito by default; set SECURITY_ENABLED=true and the two
+      # Cognito values in .env for a real login.
+      SECURITY_ENABLED: ${SECURITY_ENABLED:-false}
+      COGNITO_ISSUER_URI: ${COGNITO_ISSUER_URI:-}
+      COGNITO_CLIENT_ID: ${COGNITO_CLIENT_ID:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
       interval: 10s
@@ -33,5 +58,5 @@ services:
     restart: unless-stopped
 
 volumes:
-  # persists the SQLite database across container rebuilds/restarts
-  backend-data:
+  # persists the PostgreSQL database across container rebuilds/restarts
+  postgres-data:

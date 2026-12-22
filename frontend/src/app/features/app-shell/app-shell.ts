@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 
-import { AnalysesStore } from '../../core/analyses.store';
-import { CvContextStore } from '../../core/cv-context.store';
+import { AnalysesStore } from '../../core/stores/analyses.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 import { EventsService } from '../../core/sse/events.service';
-import { PageLeaveGuard } from '../../core/page-leave-guard';
+import { PageLeaveGuard } from '../../core/guards/page-leave-guard';
 import { TopBar } from '../top-bar/top-bar';
 import { CvDropzone } from '../cv-dropzone/cv-dropzone';
 import { AnalysisSidebar } from '../analysis-sidebar/analysis-sidebar';

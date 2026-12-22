@@ -4,9 +4,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { SkillGaps } from './skill-gaps';
-import { CvContextStore } from '../../core/cv-context.store';
-import { CvImprovementStore } from '../../core/cv-improvement.store';
-import { CvImprovementState, GapItem, GroupedSkill, SkillClusters } from '../../core/models';
+import { CvContextStore } from '../../core/stores/cv-context.store';
+import { CvImprovementStore } from '../../core/stores/cv-improvement.store';
+import { CvImprovementState, GapItem, GroupedSkill, SkillClusters } from '../../core/models/models';
 import { CV_READY, READY_MODELS, expectCvContext } from '../../testing/workspace';
 
 function gap(id: string, overrides: Partial<GapItem> = {}): GapItem {

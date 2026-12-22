@@ -7,10 +7,10 @@ import {
   signal,
 } from '@angular/core';
 
-import { AnalysesStore, isWorking } from '../../core/analyses.store';
-import { errorMessage } from '../../core/error-messages';
-import { formatDateTime } from '../../core/format';
-import { AnalysisDetail as Detail, AnalysisStage } from '../../core/models';
+import { AnalysesStore, isWorking } from '../../core/stores/analyses.store';
+import { errorMessage } from '../../core/utils/error-messages';
+import { formatDateTime } from '../../core/utils/format';
+import { AnalysisDetail as Detail, AnalysisStage } from '../../core/models/models';
 import { AppliedToggle } from '../../shared/applied-toggle/applied-toggle';
 import { InlineTitleEdit } from '../../shared/inline-title-edit/inline-title-edit';
 import { KeywordChips } from '../../shared/keyword-chips/keyword-chips';

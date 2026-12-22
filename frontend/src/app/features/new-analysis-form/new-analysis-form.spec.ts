@@ -4,8 +4,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { NewAnalysisForm } from './new-analysis-form';
-import { AnalysesStore } from '../../core/analyses.store';
-import { CvContextStore } from '../../core/cv-context.store';
+import { AnalysesStore } from '../../core/stores/analyses.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 import { EventsService } from '../../core/sse/events.service';
 import { CV_READY, READY_MODELS } from '../../testing/workspace';
 

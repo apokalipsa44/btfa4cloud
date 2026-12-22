@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { CvContextStore } from '../../core/cv-context.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 
 /**
  * Large CV drop zone (docs/API.md §2). Shown until a CV is uploaded; disappears afterwards. Signals

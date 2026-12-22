@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-import { AnalysisStage } from '../../core/models';
+import { AnalysisStage } from '../../core/models/models';
 
 type StepState = 'done' | 'current' | 'upcoming' | 'failed';
 

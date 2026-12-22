@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-import { Requirement, RequirementStatus, RequirementType } from '../../core/models';
+import { Requirement, RequirementStatus, RequirementType } from '../../core/models/models';
 
 /**
  * The posting requirements the analysis was based on (docs/API.md §4): each entry shows how the CV

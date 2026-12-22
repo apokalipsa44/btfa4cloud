@@ -4,8 +4,8 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 
 import { EventsService } from './events.service';
-import { AnalysesStore } from '../analyses.store';
-import { CvImprovementStore } from '../cv-improvement.store';
+import { AnalysesStore } from '../stores/analyses.store';
+import { CvImprovementStore } from '../stores/cv-improvement.store';
 import { expectCvContext, seedAnalyses } from '../../testing/workspace';
 
 /** A controllable EventSource stand-in simulating named SSE frames. */

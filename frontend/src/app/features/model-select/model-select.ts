@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 
-import { CvContextStore } from '../../core/cv-context.store';
-import { modelStars } from '../../core/model-rating';
+import { CvContextStore } from '../../core/stores/cv-context.store';
+import { modelStars } from '../../core/utils/model-rating';
 
 /**
  * OpenRouter model picker (docs/API.md §3). Independent of the CV and of any analysis: the choice is

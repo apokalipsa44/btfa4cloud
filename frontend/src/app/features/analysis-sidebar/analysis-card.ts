@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
-import { STAGE_LABELS, isWorking } from '../../core/analyses.store';
-import { formatDateTime } from '../../core/format';
-import { AnalysisSummary } from '../../core/models';
+import { STAGE_LABELS, isWorking } from '../../core/stores/analyses.store';
+import { formatDateTime } from '../../core/utils/format';
+import { AnalysisSummary } from '../../core/models/models';
 import { AppliedToggle } from '../../shared/applied-toggle/applied-toggle';
 import { InlineTitleEdit } from '../../shared/inline-title-edit/inline-title-edit';
 import { ScoreBadge } from '../../shared/score-badge/score-badge';

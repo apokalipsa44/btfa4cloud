@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, input, output } from '@angular/core';
 
-import { CvContextStore } from '../../core/cv-context.store';
+import { AuthService } from '../../core/auth/auth.service';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 import { CvChip } from '../cv-chip/cv-chip';
 import { ModelSelect } from '../model-select/model-select';
 import { EventsService } from '../../core/sse/events.service';
@@ -18,6 +19,7 @@ import { EventsService } from '../../core/sse/events.service';
 export class TopBar {
   protected readonly cv = inject(CvContextStore);
   protected readonly events = inject(EventsService);
+  protected readonly auth = inject(AuthService);
 
   /** The mobile analyses drawer toggle only makes sense on the job-analysis tab. */
   readonly showSidebarToggle = input(true);

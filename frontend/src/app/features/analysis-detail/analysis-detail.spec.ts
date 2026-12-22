@@ -4,12 +4,12 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 
 import { AnalysisDetail } from './analysis-detail';
-import { AnalysesStore } from '../../core/analyses.store';
-import { todayIso } from '../../core/format';
-import { CvContextStore } from '../../core/cv-context.store';
+import { AnalysesStore } from '../../core/stores/analyses.store';
+import { todayIso } from '../../core/utils/format';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 import { EventsService } from '../../core/sse/events.service';
 import { expectCvContext, seedAnalyses } from '../../testing/workspace';
-import { AnalysisDetail as Detail, Suggestion } from '../../core/models';
+import { AnalysisDetail as Detail, Suggestion } from '../../core/models/models';
 
 const SUGGESTIONS: Suggestion[] = [
   {

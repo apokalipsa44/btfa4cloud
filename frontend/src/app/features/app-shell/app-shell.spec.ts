@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { AppShell } from './app-shell';
-import { CvImprovementState, SkillClusters } from '../../core/models';
+import { CvImprovementState, SkillClusters } from '../../core/models/models';
 import { expectCvContext, seedAnalyses } from '../../testing/workspace';
 
 /** A no-op EventSource stand-in; the shell opens the single SSE stream on construction. */

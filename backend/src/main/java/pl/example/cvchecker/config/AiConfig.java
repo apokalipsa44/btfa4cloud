@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 
 import com.openai.core.Timeout;
 
-import pl.example.cvchecker.llm.LlmCallInterceptor;
+import pl.example.cvchecker.llm.service.LlmCallInterceptor;
 
 /**
  * HTTP layer for the LLM client (plan §6.3). Spring AI 2.x talks to OpenRouter

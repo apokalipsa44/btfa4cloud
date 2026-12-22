@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, output } from '@angular/core';
 
-import { AnalysesStore } from '../../core/analyses.store';
-import { CvContextStore } from '../../core/cv-context.store';
+import { AnalysesStore } from '../../core/stores/analyses.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 import { AnalysisCard } from './analysis-card';
 
 /**

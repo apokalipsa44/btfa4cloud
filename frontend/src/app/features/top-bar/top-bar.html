@@ -48,5 +48,17 @@
         }}
       </span>
     }
+
+    @if (auth.enabled) {
+      <span class="hidden h-6 w-px bg-slate-200 sm:block" aria-hidden="true"></span>
+      <span class="hidden max-w-40 truncate text-sm text-slate-600 sm:block">{{ auth.userName() }}</span>
+      <button
+        type="button"
+        class="rounded-md px-2 py-1 text-sm text-slate-600 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+        (click)="auth.logout()"
+      >
+        Sign out
+      </button>
+    }
   </div>
 </header>

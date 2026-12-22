@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 
-import { Priority, Suggestion } from '../../core/models';
+import { Priority, Suggestion } from '../../core/models/models';
 
 const PRIORITY_LABEL: Record<Priority, string> = {
   HIGH: 'High priority',

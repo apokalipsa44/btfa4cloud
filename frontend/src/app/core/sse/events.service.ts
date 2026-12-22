@@ -1,9 +1,10 @@
 import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 
-import { AnalysesStore } from '../analyses.store';
-import { CvContextStore } from '../cv-context.store';
-import { CvImprovementStore } from '../cv-improvement.store';
-import { AnalysisSummary, CvImprovementState } from '../models';
+import { AnalysesStore } from '../stores/analyses.store';
+import { AuthService } from '../auth/auth.service';
+import { CvContextStore } from '../stores/cv-context.store';
+import { CvImprovementStore } from '../stores/cv-improvement.store';
+import { AnalysisSummary, CvImprovementState } from '../models/models';
 
 interface DeletedPayload {
   analysisId: string;
@@ -26,6 +27,7 @@ export class EventsService {
   private readonly analyses = inject(AnalysesStore);
   private readonly cv = inject(CvContextStore);
   private readonly cvImprovement = inject(CvImprovementStore);
+  private readonly auth = inject(AuthService);
 
   private _disconnected = signal(false);
 
@@ -42,7 +44,11 @@ export class EventsService {
   /** Opens the stream. Idempotent: repeated calls keep the single connection. */
   connect(): void {
     if (this.source) return;
-    const source = new EventSource('/api/events');
+    // EventSource cannot send an Authorization header, so the access token travels as a query
+    // parameter; the backend's BearerTokenResolver accepts it for this endpoint (docs/API.md §7).
+    const token = this.auth.accessToken();
+    const url = token ? `/api/events?access_token=${encodeURIComponent(token)}` : '/api/events';
+    const source = new EventSource(url);
     this.source = source;
 
     source.addEventListener('open', () => {

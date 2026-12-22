@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, viewChild } from '@angular/core';
-import { CvContextStore } from '../../core/cv-context.store';
+import { CvContextStore } from '../../core/stores/cv-context.store';
 
 /**
  * CV chip in the top bar (docs/API.md §2): the file name of the single active CV plus a Replace

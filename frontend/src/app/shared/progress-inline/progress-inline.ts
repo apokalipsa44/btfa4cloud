@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-import { AnalysisStage } from '../../core/models';
+import { AnalysisStage } from '../../core/models/models';
 
 const STAGE_TEXT: Record<AnalysisStage, string> = {
   QUEUED: 'Waiting for a slot',

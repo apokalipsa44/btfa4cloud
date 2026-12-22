@@ -1,5 +1,6 @@
 server:
-  port: 8081
+  # matches the frontend proxy/nginx and the Dockerfile; override with SERVER_PORT if taken
+  port: 8080
 
 spring:
   application:
@@ -12,7 +13,7 @@ spring:
       - optional:file:../.env[.properties]
   jackson:
     deserialization:
-      # LLM JSON and pre-existing SQLite rows may carry an explicit null for a primitive boolean
+      # LLM JSON and pre-existing rows may carry an explicit null for a primitive boolean
       # (e.g. Suggestion.needsConfirmation). Coerce null to the primitive default instead of failing
       # (Jackson 3 fails by default). See docs/DECISIONS.md.
       fail-on-null-for-primitives: false
@@ -24,10 +25,12 @@ spring:
       max-file-size: 5MB
       max-request-size: 6MB
   datasource:
-    # analyses are persisted in SQLite (docs/API.md §8); the file is gitignored and configurable
-    url: jdbc:sqlite:${CV_DB_PATH:./data/cvchecker.db}
+    # PostgreSQL (Amazon RDS on AWS; the docker-compose `postgres` service locally). See docs/API.md §8.
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/cvchecker}
+    username: ${DB_USERNAME:cvchecker}
+    password: ${DB_PASSWORD:cvchecker}
     hikari:
-      maximum-pool-size: 1   # SQLite has a single writer; one connection avoids SQLITE_BUSY
+      maximum-pool-size: ${DB_POOL_SIZE:5}
   ai:
     openai:
       api-key: ${OPENROUTER_API_KEY:unconfigured}   # OpenRouter key; set OPENROUTER_API_KEY (no secrets in repo)
@@ -47,7 +50,12 @@ management:
     web:
       base-path: /api/actuator   # keeps every backend URL under the single /api prefix (plan §6.1)
 cvchecker:
-  persistence: sqlite   # sqlite = analyses survive restarts (docs/API.md §8); memory = tests only
+  persistence: jdbc   # jdbc = PostgreSQL, analyses survive restarts (docs/API.md §8); memory = tests only
+  security:
+    # Cognito user pool (docs/API.md §1.3). Set SECURITY_ENABLED=false for local dev without Cognito.
+    enabled: ${SECURITY_ENABLED:true}
+    issuer-uri: ${COGNITO_ISSUER_URI:}
+    client-id: ${COGNITO_CLIENT_ID:}
   llm:
     read-timeout: 10m   # a remote model may answer over minutes (plan §6.3.3)
     connect-timeout: 10s   # TCP connect to OpenRouter

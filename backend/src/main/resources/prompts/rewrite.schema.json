@@ -1,0 +1,68 @@
+{
+  "type": "object",
+  "properties": {
+    "document": {
+      "type": "object",
+      "properties": {
+        "fullName": { "type": "string" },
+        "headline": { "type": "string", "description": "Short professional title, e.g. 'Frontend / Full Stack Software Developer'" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "location": { "type": "string" },
+        "links": { "type": "array", "items": { "type": "string" }, "description": "LinkedIn/GitHub/portfolio URLs already present in the CV" },
+        "summary": { "type": "string" },
+        "experience": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": { "type": "string" },
+              "company": { "type": "string" },
+              "dates": { "type": "string" },
+              "bullets": { "type": "array", "items": { "type": "string" } }
+            },
+            "required": ["title", "company", "dates", "bullets"],
+            "additionalProperties": false
+          }
+        },
+        "education": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "school": { "type": "string" },
+              "degree": { "type": "string" },
+              "dates": { "type": "string" }
+            },
+            "required": ["school", "degree", "dates"],
+            "additionalProperties": false
+          }
+        },
+        "skills": {
+          "type": "array",
+          "items": { "type": "string", "description": "Use 'Category: value1, value2' format (e.g. 'Frontend: Angular, TypeScript')" }
+        },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "certifications": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["fullName", "headline", "email", "phone", "location", "links", "summary", "experience", "education", "skills", "languages", "certifications"],
+      "additionalProperties": false
+    },
+    "changes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "section": { "type": "string" },
+          "before": { "type": "string" },
+          "after": { "type": "string" },
+          "reason": { "type": "string" }
+        },
+        "required": ["section", "before", "after", "reason"],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": ["document", "changes"],
+  "additionalProperties": false
+}

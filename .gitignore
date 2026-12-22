@@ -1,0 +1,28 @@
+# Java / Maven (backend)
+backend/target/
+backend/data/
+*.class
+
+# Node / Angular (frontend)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# Local env overrides
+.env
+*.local.yml
+.playwright-cli/
+test data/
+.opencode/skills/
+AGENTS.md
+docs/
+.opencode/
+
+# code_modules metadata (regenerable via /init)
+.code_modules/

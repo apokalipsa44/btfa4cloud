@@ -1,0 +1,373 @@
+<div class="mx-auto max-w-4xl">
+  <!-- Header -->
+  <div class="min-w-0">
+    <h2 class="text-xl font-semibold text-slate-900">Skill gaps</h2>
+    <p class="mt-1 text-sm text-slate-500">
+      What your CV is missing and the nice-to-haves, aggregated from every analysed posting.
+    </p>
+    @if (gaps.lastRunAt(); as lastRunAt) {
+      <p class="mt-1 text-xs text-slate-400">Last grouped: {{ formatDateTime(lastRunAt) }}</p>
+    }
+  </div>
+
+  <!-- View switch -->
+  <div class="mt-4 flex flex-wrap gap-1.5">
+    <button
+      type="button"
+      class="rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+      [class]="
+        mode() === 'grouped'
+          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+      "
+      (click)="setMode('grouped')"
+    >
+      Grouped ({{ gaps.clusters().length }})
+    </button>
+    <button
+      type="button"
+      class="rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+      [class]="
+        mode() === 'list'
+          ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+          : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+      "
+      (click)="setMode('list')"
+    >
+      Curated list ({{ gaps.counts().ALL }})
+    </button>
+  </div>
+
+  @if (mode() === 'list') {
+    <!-- Add form -->
+    <form
+      class="mt-5 flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3"
+      (submit)="add(); $event.preventDefault()"
+    >
+      <label class="min-w-0 flex-1">
+        <span class="mb-1 block text-xs font-medium text-slate-500">Add a skill gap</span>
+        <input
+          type="text"
+          name="newGap"
+          [attr.maxlength]="maxText"
+          [value]="newText()"
+          placeholder="e.g. Kubernetes, GraphQL, stakeholder communication"
+          class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+          (input)="newText.set($any($event.target).value)"
+        />
+      </label>
+      <label>
+        <span class="mb-1 block text-xs font-medium text-slate-500">Type</span>
+        <select
+          class="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-700 focus-visible:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+          [value]="newKind()"
+          (change)="newKind.set($any($event.target).value)"
+        >
+          <option value="MISSING">Missing</option>
+          <option value="NICE">Nice to have</option>
+        </select>
+      </label>
+      <button
+        type="submit"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="gaps.saving() || !newText().trim()"
+      >
+        Add
+      </button>
+    </form>
+
+    @if (gaps.error(); as message) {
+      <p role="alert" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ message }}</p>
+    }
+
+    <!-- Filters -->
+    <div class="mt-4 flex flex-wrap gap-1.5">
+      @for (tab of filters(); track tab.value) {
+        <button
+          type="button"
+          class="rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+          [class]="
+            filter() === tab.value
+              ? 'border-indigo-500 bg-indigo-50 text-indigo-700'
+              : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300'
+          "
+          (click)="setFilter(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <!-- List -->
+    <div class="mt-4">
+      @if (gaps.loading()) {
+        <p class="py-8 text-center text-sm text-slate-500" aria-live="polite">Loading…</p>
+      } @else if (visible().length === 0) {
+        <p
+          class="rounded-xl border border-dashed border-slate-300 bg-white px-3 py-8 text-center text-sm text-slate-500"
+        >
+          @if (gaps.items().length === 0) {
+            No skill gaps yet. Analyse a posting, or add one above.
+          } @else {
+            Nothing matches this filter.
+          }
+        </p>
+      } @else {
+        <div class="flex flex-col gap-5">
+          @for (group of groups(); track group.status) {
+            <section>
+              <button
+                type="button"
+                class="flex items-center gap-2 rounded-lg px-1 py-1 text-left transition-colors hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                [attr.aria-expanded]="!isCollapsed(group.status)"
+                (click)="toggleGroup(group.status)"
+              >
+                <span aria-hidden="true" class="text-slate-400">{{
+                  isCollapsed(group.status) ? '▸' : '▾'
+                }}</span>
+                <span class="text-sm font-semibold text-slate-700">{{ group.label }}</span>
+                <span
+                  class="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500"
+                  >{{ group.items.length }}</span
+                >
+              </button>
+
+              @if (!isCollapsed(group.status)) {
+                <ul class="mt-2 flex flex-col gap-2">
+                  @for (gap of group.items; track gap.id) {
+                    <li class="rounded-xl border border-slate-200 bg-white p-3">
+              <div class="flex flex-wrap items-start gap-2">
+                <span
+                  class="mt-0.5 shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium"
+                  [class]="
+                    gap.kind === 'MISSING'
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700'
+                  "
+                >
+                  {{ KIND_LABEL[gap.kind] }}
+                </span>
+
+                <input
+                  type="text"
+                  [attr.maxlength]="maxText"
+                  [value]="gap.text"
+                  [attr.aria-label]="'Skill gap text'"
+                  class="min-w-0 flex-1 rounded-md border border-transparent px-1.5 py-0.5 text-sm text-slate-800 hover:border-slate-200 focus:border-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  (change)="rename(gap, $any($event.target).value)"
+                />
+
+                <select
+                  class="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  [value]="gap.status"
+                  [attr.aria-label]="'Status for ' + gap.text"
+                  (change)="setStatus(gap, $any($event.target).value)"
+                >
+                  @for (status of STATUSES; track status) {
+                    <option [value]="status">{{ STATUS_LABEL[status] }}</option>
+                  }
+                </select>
+
+                <select
+                  class="shrink-0 rounded-md border border-slate-300 px-2 py-1 text-xs font-medium text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  [value]="gap.kind"
+                  [attr.aria-label]="'Type for ' + gap.text"
+                  (change)="setKind(gap, $any($event.target).value)"
+                >
+                  <option value="MISSING">Missing</option>
+                  <option value="NICE">Nice to have</option>
+                </select>
+
+                <button
+                  type="button"
+                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  [attr.aria-label]="'Remove ' + gap.text"
+                  title="Remove"
+                  (click)="remove(gap)"
+                >
+                  <span aria-hidden="true">🗑</span>
+                </button>
+              </div>
+
+              <input
+                type="text"
+                [attr.maxlength]="maxNote"
+                [value]="gap.note"
+                placeholder="Add a note…"
+                [attr.aria-label]="'Note for ' + gap.text"
+                class="mt-2 w-full rounded-md border border-transparent bg-slate-50 px-2 py-1 text-xs text-slate-600 hover:border-slate-200 focus:border-indigo-500 focus:bg-white focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                (change)="saveNote(gap, $any($event.target).value)"
+              />
+
+              <div class="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                @if (gap.origin === 'MANUAL') {
+                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-slate-500">Added by you</span>
+                } @else {
+                  <span [title]="sourcesTitle(gap)">
+                    Seen in {{ gap.occurrences }}
+                    {{ gap.occurrences === 1 ? 'analysis' : 'analyses' }}
+                  </span>
+                }
+              </div>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <!-- Grouped + ranked view -->
+    <div class="mt-5 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3">
+      <p class="text-sm text-slate-500">
+        The model translates and merges the same skill across postings, then scores how important it is.
+      </p>
+      <button
+        type="button"
+        class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+        [disabled]="gaps.rebuilding()"
+        (click)="rebuild()"
+      >
+        {{ gaps.rebuilding() ? 'Regrouping…' : 'Regroup now' }}
+      </button>
+    </div>
+
+    @if (gaps.clustersError(); as message) {
+      <p role="alert" class="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ message }}</p>
+    }
+
+    <!-- Standalone CV builder (docs/API.md §10): tick skills, then build an ATS CV. -->
+    <div class="mt-3 rounded-xl border border-slate-200 bg-white p-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <p class="text-sm text-slate-500">
+          Tick the skills to add to your active CV, then build an ATS-formatted PDF.
+        </p>
+        <button
+          type="button"
+          class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+          [disabled]="improvement.running() || !canBuild()"
+          [title]="buildHint() ?? ''"
+          (click)="buildCv()"
+        >
+          {{ buildLabel() }}
+        </button>
+      </div>
+      @if (buildHint(); as hint) {
+        <p class="mt-2 text-xs text-slate-500">{{ hint }}</p>
+      }
+      @if (improvement.state()?.stage === 'FAILED') {
+        <p role="alert" class="mt-2 text-sm text-red-700">
+          {{ improvement.state()?.errorMessage }}
+        </p>
+      }
+      @if (improvement.completed()) {
+        <p class="mt-2 text-sm text-slate-600">
+          Improved CV ready —
+          <a
+            class="font-medium text-indigo-700 underline hover:text-indigo-800"
+            [href]="improvement.state()?.resultUrl"
+            download
+            >Download PDF</a
+          >
+        </p>
+      }
+    </div>
+
+    <div class="mt-4">
+      @if (gaps.clustersLoading()) {
+        <p class="py-8 text-center text-sm text-slate-500" aria-live="polite">Loading…</p>
+      } @else if (gaps.clusters().length === 0) {
+        <p
+          class="rounded-xl border border-dashed border-slate-300 bg-white px-3 py-8 text-center text-sm text-slate-500"
+        >
+          No grouped skills yet. Analyse a few postings, then “Regroup now”.
+        </p>
+      } @else {
+        <ul class="flex flex-col gap-2">
+          @for (cluster of gaps.clusters(); track cluster.id) {
+            <li class="rounded-xl border border-slate-200 bg-white p-3">
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 shrink-0 rounded border-slate-300 text-indigo-600 focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  [checked]="isSelected(cluster.id)"
+                  [attr.aria-label]="'Add ' + cluster.label + ' to the improved CV'"
+                  (change)="toggleSelected(cluster.id)"
+                />
+                <span
+                  class="shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium"
+                  [class]="
+                    cluster.kind === 'MISSING'
+                      ? 'border-red-200 bg-red-50 text-red-700'
+                      : 'border-amber-200 bg-amber-50 text-amber-700'
+                  "
+                >
+                  {{ KIND_LABEL[cluster.kind] }}
+                </span>
+                <span class="min-w-0 flex-1 text-sm font-semibold text-slate-800">{{ cluster.label }}</span>
+                <span
+                  class="shrink-0 rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700"
+                  [title]="'Importance ' + cluster.importance + ' of 5'"
+                >
+                  {{ stars(cluster.importance) }}
+                </span>
+                <span class="shrink-0 text-xs text-slate-400">
+                  {{ cluster.occurrences }}
+                  {{ cluster.occurrences === 1 ? 'mention' : 'mentions' }}
+                </span>
+                <button
+                  type="button"
+                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  [attr.aria-label]="'Rename ' + cluster.label"
+                  title="Rename"
+                  (click)="startRenameCluster(cluster.id)"
+                >
+                  <span aria-hidden="true">✎</span>
+                </button>
+                <button
+                  type="button"
+                  class="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+                  [attr.aria-label]="'Remove ' + cluster.label"
+                  title="Delete"
+                  (click)="removeCluster(cluster)"
+                >
+                  <span aria-hidden="true">🗑</span>
+                </button>
+              </div>
+
+              @if (editingClusterId() === cluster.id) {
+                <div class="mt-2">
+                  <app-inline-title-edit
+                    [value]="cluster.label"
+                    [ariaLabel]="'Rename ' + cluster.label"
+                    (saved)="saveClusterName(cluster, $event)"
+                    (cancelled)="cancelRenameCluster()"
+                  />
+                </div>
+              }
+
+              @if (cluster.rationale) {
+                <p class="mt-1 text-xs text-slate-500">{{ cluster.rationale }}</p>
+              }
+
+              <details class="mt-1.5">
+                <summary class="cursor-pointer text-xs text-slate-400">
+                  Phrasings ({{ cluster.members.length }})
+                </summary>
+                <ul class="mt-1 flex flex-col gap-0.5">
+                  @for (member of cluster.members; track member.text) {
+                    <li class="text-xs text-slate-500">
+                      • {{ member.text }} <span class="text-slate-400">— {{ member.occurrences }}</span>
+                    </li>
+                  }
+                </ul>
+              </details>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+</div>

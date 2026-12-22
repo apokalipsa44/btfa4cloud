@@ -1,0 +1,37 @@
+# Runs the CV checker locally in Docker. The backend calls OpenRouter directly, so no
+# host-side model server is needed. Copy `.env.example` to `.env` and set
+# OPENROUTER_API_KEY (and optionally LLM_MODEL).
+services:
+  backend:
+    build: ./backend
+    image: cvchecker-backend
+    ports:
+      - "${BACKEND_PORT:-8080}:8080"
+    environment:
+      LLM_MODEL: ${LLM_MODEL:-unconfigured}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
+      CV_DB_PATH: /app/data/cvchecker.db
+    volumes:
+      - backend-data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    image: cvchecker-frontend
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  # persists the SQLite database across container rebuilds/restarts
+  backend-data:

@@ -1,0 +1,32 @@
+<div class="flex min-h-0 flex-1 flex-col gap-3">
+  <button
+    type="button"
+    class="flex w-full items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition-colors duration-200 hover:bg-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
+    [disabled]="!cv.hasCv()"
+    (click)="newAnalysis.emit()"
+  >
+    <span aria-hidden="true">+</span> New analysis
+  </button>
+
+  @if (analyses.analyses().length === 0) {
+    <p
+      class="rounded-xl border border-dashed border-slate-300 bg-white px-3 py-6 text-center text-sm text-slate-500"
+    >
+      No analyses yet. Paste a posting to check your CV.
+    </p>
+  } @else {
+    <div role="list" class="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto pe-0.5">
+      @for (analysis of analyses.analyses(); track analysis.id) {
+        <app-analysis-card
+          [summary]="analysis"
+          [isSelected]="analysis.id === analyses.selectedId()"
+          (selected)="onSelect($event)"
+          (renamed)="onRename($event)"
+          (appliedChanged)="onAppliedChanged($event)"
+          (deleted)="analyses.remove($event)"
+          (cancelled)="analyses.cancel($event)"
+        />
+      }
+    </div>
+  }
+</div>

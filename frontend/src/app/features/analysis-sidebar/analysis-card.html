@@ -1,0 +1,106 @@
+<div
+  class="group relative rounded-xl border border-slate-200 bg-white p-3.5 transition-colors duration-150 data-[selected=false]:hover:border-slate-300 data-[selected=true]:border-indigo-500 data-[selected=true]:bg-indigo-50"
+  [attr.data-selected]="isSelected()"
+>
+  <div class="flex items-stretch gap-3">
+    <button
+      type="button"
+      class="block min-w-0 flex-1 text-left after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
+      [attr.aria-current]="isSelected() ? 'true' : null"
+      (click)="selected.emit(summary().id)"
+    >
+      @if (compact()) {
+        <div class="flex items-center gap-2">
+          <span
+            aria-hidden="true"
+            class="flex h-3.5 w-3.5 shrink-0 animate-spin rounded-full border-2 border-indigo-500 border-t-transparent"
+          ></span>
+          <span
+            class="min-w-0 flex-1 truncate text-sm font-medium text-slate-900"
+            [title]="title()"
+            >{{ title() }}</span
+          >
+          <span class="shrink-0 text-xs text-indigo-600">{{ stageLabel() }}</span>
+        </div>
+      } @else {
+        <span class="block truncate text-sm font-semibold text-slate-900" [title]="title()">{{
+          title()
+        }}</span>
+        @if (summary().shortDescription) {
+          <span class="mt-1 line-clamp-2 block text-sm text-slate-600">{{
+            summary().shortDescription
+          }}</span>
+        }
+        <span class="mt-2.5 flex min-w-0 items-center gap-1.5 text-xs" [class]="statusClasses()">
+          @if (statusGlyph()) {
+            <span aria-hidden="true">{{ statusGlyph() }}</span>
+          }
+          <span class="truncate">{{ stageLabel() }}</span>
+          <span class="text-slate-400">·</span>
+          <span class="shrink-0 text-slate-500">{{ formatDateTime(summary().updatedAt) }}</span>
+        </span>
+      }
+    </button>
+
+    @if (compact()) {
+      <div class="relative z-10 flex shrink-0 items-center">
+        <button
+          type="button"
+          class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+          aria-label="Cancel analysis"
+          title="Stop"
+          (click)="cancelled.emit(summary().id)"
+        >
+          <span aria-hidden="true">✕</span>
+        </button>
+      </div>
+    }
+
+    @if (!compact()) {
+      <div class="relative z-10 flex shrink-0 flex-col items-end justify-between gap-2">
+        <div class="flex items-center gap-1">
+          <app-score-badge [score]="summary().score" [label]="scoreLabel()" />
+          <button
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+            aria-label="Rename analysis"
+            title="Rename"
+            (click)="startRename()"
+          >
+            <span aria-hidden="true">✎</span>
+          </button>
+
+          <button
+            type="button"
+            class="inline-flex h-7 w-7 items-center justify-center rounded-md text-slate-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+            aria-label="Delete analysis"
+            title="Delete"
+            (click)="deleted.emit(summary().id)"
+          >
+            <span aria-hidden="true">🗑</span>
+          </button>
+        </div>
+
+        @if (showApplied()) {
+          <app-applied-toggle
+            variant="marker"
+            [applied]="!!summary().appliedAt"
+            [appliedAt]="summary().appliedAt"
+            (toggled)="appliedChanged.emit({ id: summary().id, applied: $event })"
+          />
+        }
+      </div>
+    }
+  </div>
+
+  @if (editing()) {
+    <div class="absolute inset-x-3.5 top-3.5 z-20">
+      <app-inline-title-edit
+        [value]="summary().title"
+        [ariaLabel]="'Rename ' + title()"
+        (saved)="onSaved($event)"
+        (cancelled)="editing.set(false)"
+      />
+    </div>
+  }
+</div>
